@@ -51,7 +51,7 @@ namespace uno
         volatile uint8_t timer0_fract{0};
         volatile uint32_t timer0_overflow_count{0};
         
-        volatile uint8_t analog_refrece{0b010000}; // DEFAULT REFS0 is bit 6 REFS1 is bit 7
+        volatile uint8_t analog_reference{0b010000}; // DEFAULT REFS0 is bit 6 REFS1 is bit 7
         
         volatile func_ptr callbacks[20] = {nullptr};
         volatile func_ptr int0_func = {nullptr};
@@ -69,39 +69,39 @@ namespace uno
 
         if (pin >= 0 && pin <= 7) 
         {
-            if (func == _OUTPUT) {
+            if (func == OUTPUT) {
                 DDRD |= (1 << pin);
                 PORTD &= ~(1 << pin);
-            } else if (func == _INPUT) {
+            } else if (func == INPUT) {
                 DDRD &= ~(1 << pin);  
                 PORTD &= ~(1 << pin);
-            } else if (func == _INPUT_PULLUP) {
+            } else if (func == INPUT_PULLUP) {
                 DDRD &= ~(1 << pin);
                 PORTD |= (1 << pin);
             }
         }
         else if (pin >= 8 && pin <= 13) 
         {
-            if (func == _OUTPUT) {
+            if (func == OUTPUT) {
                 DDRB |= (1 << (pin - 8));
                 PORTB &= ~(1 << (pin - 8));
-            } else if (func == _INPUT) {
+            } else if (func == INPUT) {
                 DDRB &= ~(1 << (pin - 8));
                 PORTB &= ~(1 << (pin - 8));
-            } else if (func == _INPUT_PULLUP) {
+            } else if (func == INPUT_PULLUP) {
                 DDRB &= ~(1 << (pin - 8));
                 PORTB |= (1 << (pin - 8));
             }
         }
         else if (pin >= 14 && pin <= 19) 
         {
-            if (func == _OUTPUT) {
+            if (func == OUTPUT) {
                 DDRC |= (1 << (pin - 14));
                 PORTC &= ~(1 << (pin - 14));
-            } else if (func == _INPUT) {
+            } else if (func == INPUT) {
                 DDRC &= ~(1 << (pin - 14));
                 PORTC &= ~(1 << (pin - 14));
-            } else if (func == _INPUT_PULLUP) {
+            } else if (func == INPUT_PULLUP) {
                 DDRC &= ~(1 << (pin - 14));
                 PORTC |= (1 << (pin - 14));
             }
@@ -114,7 +114,7 @@ namespace uno
         uint8_t oldSREG{SREG};
         cli();
 
-        util_uno::turnOffPWM(pin);
+        util::uno::turnOffPWM(pin);
 
         if (pin >= 0 && pin <= 7) {
             if (val) {
@@ -160,7 +160,7 @@ namespace uno
         cli();
         
         ADMUX = 0;
-        ADMUX |= (uno::privat::analog_refrece) | (pin - 14);
+        ADMUX |= (uno::privat::analog_reference) | (pin - 14);
         DIDR0 |= (1 << (pin - 14));
         ADCSRA = (1 << ADEN) | (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0);
 
@@ -180,12 +180,12 @@ namespace uno
         // 10 is 5V/Vcc(DEFAULT), 00 is AREF(EXTERNAL), 11 is 1.1V(INTERNAL)
         // THE FIRST NUM IST ALWAYS REFS0 AND THE SECOND IS REFS1
             
-        if (mode == _INTERNAL) {        // INTERNAL (REFS0 = 1, REFS1 = 1)
-            uno::privat::analog_refrece = 0b11000000; 
-        } else if (mode == _EXTERNAL) { // EXTERNAL (REFS0 = 0, REFS1 = 0)
-            uno::privat::analog_refrece = 0b00000000;
+        if (mode == INTERNAL) {        // INTERNAL (REFS0 = 1, REFS1 = 1)
+            uno::privat::analog_reference = 0b11000000; 
+        } else if (mode == EXTERNAL) { // EXTERNAL (REFS0 = 0, REFS1 = 0)
+            uno::privat::analog_reference = 0b00000000;
         } else {                        // DEFAULT  (REFS0 = 1, REFS1 = 0)
-            uno::privat::analog_refrece = 0b01000000;
+            uno::privat::analog_reference = 0b01000000;
         }
     }
     void analogWrite(uint8_t pin, uint8_t val) // clang-format off
@@ -500,9 +500,9 @@ namespace uno
     {
         // here we do the other method whith the ISR
         // but its basicly the same thing as 'void tone(uint16_t frequency);'
-        if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); uno::digitalWrite(pin ,_LOW); return; }
+        if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); uno::digitalWrite(pin, LOW); return; }
         uno::privat::current_pin = pin;
-        uno::pinMode(pin, _OUTPUT);
+        uno::pinMode(pin, OUTPUT);
 
         uint32_t prescaler = (frequency < 244) ? 1024 : (frequency < 488) ? 256 :
                              (frequency < 976) ? 128  : (frequency < 1953) ? 64 :
@@ -652,7 +652,7 @@ namespace uno
         cli();
         
         ADMUX = 0;
-        ADMUX |= (uno::privat::analog_refrece) | (pin - 14);
+        ADMUX |= (uno::privat::analog_reference) | (pin - 14);
         DIDR0 |= (1 << (pin - 14));
         ADCSRA = 0;
         ADCSRA |= (1 << ADEN) | (1 << ADPS2) | (1 << ADPS0);
@@ -953,13 +953,13 @@ namespace mega {
         uint8_t oldSREG {SREG};
         cli();
 
-        if (func == _OUTPUT) {
+        if (func == OUTPUT) {
             *ddr |= mask;
             *port &= ~mask;
-        } else if (func == _INPUT) {
+        } else if (func == INPUT) {
             *ddr &= ~mask;
             *port &= ~mask;
-        } else if (func == _INPUT_PULLUP) {
+        } else if (func == INPUT_PULLUP) {
             *ddr &= ~mask;
             *port |= mask;
         }
@@ -976,7 +976,7 @@ namespace mega {
         uint8_t oldSREG {SREG};
         cli();
 
-        util_mega::turnOffPWM(pin);
+        util::mega::turnOffPWM(pin);
 
         if (val) {
             *port |= mask;
@@ -1033,11 +1033,11 @@ namespace mega {
     }
     void analogReference(uint8_t mode)
     {     
-        if (mode == _INTERNAL2V56) {
+        if (mode == INTERNAL2V56) {
             mega::privat::analog_reference = 0b11000000; 
-        } else if (mode == _INTERNAL1V1) {
+        } else if (mode == INTERNAL1V1) {
             mega::privat::analog_reference = 0b10000000;
-        } else if (mode == _EXTERNAL) {
+        } else if (mode == EXTERNAL) {
             mega::privat::analog_reference = 0b00000000;
         } else {
             mega::privat::analog_reference = 0b01000000;
@@ -1176,9 +1176,9 @@ namespace mega {
 
     void tone(uint8_t pin, uint16_t frequency)
     {
-        if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); mega::digitalWrite(pin ,_LOW); return; }
+        if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); mega::digitalWrite(pin, LOW); return; }
         mega::privat::current_pin = pin;
-        mega::pinMode(pin, _OUTPUT);
+        mega::pinMode(pin, OUTPUT);
 
         uint32_t prescaler = (frequency < 244) ? 1024 : (frequency < 488) ? 256 :
                              (frequency < 976) ? 128  : (frequency < 1953) ? 64 :

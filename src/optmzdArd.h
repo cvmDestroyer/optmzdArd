@@ -5,7 +5,7 @@
 ' |       | |       | |_     _| |       | |___    | |       | |   |   | |    ___| |       | Version 2.0.1
 ' |   '   | |   '   |   |   |   |  |  | | |   ____| |   '   | |       | |   |     |   '   | Copyright (c) 2026 Tim Seiffer
 ' |_______| |    ___|   |___|   |__|__|_| |_______| |_______| |___|___| |___|     |_______| All right reserved.
-'           |___|    
+'           |___|                 
  
   Permission is hereby granted, free of charge, to any person obtaining a copy
   of this software and associated documentation files (the "Software"), to deal
@@ -31,37 +31,7 @@
 
 #include <Arduino.h>
 #include <stdint.h>
-#include "util.h"
-
-#if defined(__AVR_ATtiny24__) || defined(__AVR_ATtiny44__) || defined(__AVR_ATtiny84__)
-    constexpr uint8_t _DEFAULT           {0};
-    constexpr uint8_t _EXTERNAL          {1};
-    constexpr uint8_t _INTERNAL1V1       {2};
-    constexpr uint8_t _INTERNAL{INTERNAL1V1};
-#elif defined(__AVR_ATtiny25__) || defined(__AVR_ATtiny45__) || defined(__AVR_ATtiny85__)
-    constexpr uint8_t _DEFAULT              {0};
-    constexpr uint8_t _EXTERNAL             {4};
-    constexpr uint8_t _INTERNAL1V1          {8};
-    constexpr uint8_t _INTERNAL   {INTERNAL1V1};
-    constexpr uint8_t _INTERNAL2V56         {9};
-    constexpr uint8_t _INTERNAL2V56_EXTCAP {13};
-#else  
-#if defined(__AVR_ATmega1280__) || defined(__AVR_ATmega2560__) || defined(__AVR_ATmega1284__) || defined(__AVR_ATmega1284P__) || defined(__AVR_ATmega644__) || defined(__AVR_ATmega644A__) || defined(__AVR_ATmega644P__) || defined(__AVR_ATmega644PA__)
-    constexpr uint8_t _INTERNAL1V1  {2};
-    constexpr uint8_t _INTERNAL2V56 {3};
-#else
-    constexpr uint8_t _INTERNAL{3};
-#endif
-    constexpr uint8_t _DEFAULT {1};
-    constexpr uint8_t _EXTERNAL{0};
-#endif
-
-constexpr uint8_t _INPUT         {0x00};
-constexpr uint8_t _OUTPUT        {0x01};
-constexpr uint8_t _INPUT_PULLUP  {0x02};
-
-constexpr uint8_t _HIGH          {0x01};
-constexpr uint8_t _LOW           {0x00};
+#include "opt_util.h"
 
 constexpr bool performance       {true};
 
@@ -241,6 +211,73 @@ namespace mega {
     uint16_t analogRead(uint8_t pin, bool modePeformance);
     void initTimer(void);
 }
+
+namespace tiny {
+    namespace privat
+    {
+        extern volatile uint32_t timer_millis;
+        extern volatile uint32_t timer_overflow_count;
+        extern volatile uint32_t timer_fract;
+        extern volatile uint8_t current_pin;
+        extern volatile uint32_t toggle_count;
+
+        extern volatile func_ptr callbacks[70];
+        extern volatile func_ptr int_funcs[6];
+        extern volatile uint8_t modes[70];
+
+        extern volatile uint8_t last_port_B;
+        extern volatile uint8_t last_port_E;
+        extern volatile uint8_t last_port_J;
+        extern volatile uint8_t last_port_K;
+
+        struct PinMap {
+            volatile uint8_t* port;
+            volatile uint8_t* ddr;
+            volatile uint8_t* pin_reg;
+            uint8_t mask;
+
+            bool has_pwm;
+            volatile uint8_t* tccra;
+            volatile uint8_t* tccrb;
+            volatile uint16_t* ocr;
+            uint8_t com_bit;
+            uint8_t tccra_bits;
+            uint8_t tccrb_bits;
+        };
+        extern const PinMap pin_table[70] PROGMEM;
+    }
+
+    void pinMode(uint8_t pin, uint8_t func);     // <- x
+    void digitalWrite(uint8_t pin, bool val);    // <- x
+    bool digitalRead(uint8_t pin);               // <- x
+    uint16_t analogRead(uint8_t pin);            // <- x
+    void analogReference(uint8_t mode);          // <- x
+    void analogWrite(uint8_t pin, uint8_t val);  // <- x
+
+    uint32_t millis(void);                       // <- x
+    uint32_t micros(void);                       // <- x
+    void delay(uint32_t ms);                     // <- x
+    void delayMicroseconds(uint16_t us);         // <- x
+    uint32_t pulseIn(uint8_t pin, bool state, uint32_t timeout);                   // <- x
+    uint32_t pulseInLong(uint8_t pin, bool state, uint32_t timeout);               // <- x
+    uint32_t pulseIn(uint8_t pin, bool state, uint32_t timeout = 1000000L);        // <- x
+    uint32_t pulseInLong(uint8_t pin, bool state, uint32_t timeout = 1000000L);    // <- x
+    
+    void tone(uint8_t pin, uint16_t frequency);                    // <- x
+    void tone(uint8_t pin, uint16_t frequency, uint32_t duration); // <- x
+    void noTone(uint8_t pin);                                      // <- x
+    
+    void attachInterrupt(uint8_t pin, func_ptr userFunc, uint8_t mode); // <- x
+    void detachInterrupt(uint8_t pin);                                  // <- x
+
+    //#include"templates/tiny.h"
+
+    uint8_t shiftIn(uint8_t dataPin, uint8_t clockPin, uint8_t bitOrder);
+    void shiftOut(uint8_t dataPin, uint8_t clockPin, uint8_t bitOrder, uint8_t val);
+
+    uint16_t analogRead(uint8_t pin, bool modePeformance);
+    void initTimer(void);
+};
 
 #ifdef __AVR_ATmega2560__
 using namespace mega;
