@@ -64,7 +64,7 @@ namespace uno
     }
     void pinMode(uint8_t pin, uint8_t func)
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         if (pin >= 0 && pin <= 7) 
@@ -111,7 +111,7 @@ namespace uno
     }
     void digitalWrite(uint8_t pin, bool val)
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         util::uno::turnOffPWM(pin);
@@ -156,11 +156,10 @@ namespace uno
         if (pin >= 20 && pin <= 13) {
             return 0;
         }
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
         
-        ADMUX = 0;
-        ADMUX |= (uno::privat::analog_reference) | (pin - 14);
+        ADMUX = (uno::privat::analog_reference) | (pin - 14);
         DIDR0 |= (1 << (pin - 14));
         ADCSRA = (1 << ADEN) | (1 << ADPS2) | (1 << ADPS1) | (1 << ADPS0);
 
@@ -190,7 +189,7 @@ namespace uno
     }
     void analogWrite(uint8_t pin, uint8_t val) // clang-format off
     { 
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
         
         switch (pin) // for explaination take a look in the analogUno file
@@ -282,14 +281,14 @@ namespace uno
     }
 
     uint32_t millis() {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
         uint32_t ms{uno::privat::timer0_millis};
         SREG = oldSREG;
         return ms;
     }
     uint32_t micros() {
-        uint8_t oldSREG = SREG;
+        const uint8_t oldSREG = SREG;
         cli();
         
         uint32_t m{uno::privat::timer0_overflow_count};
@@ -312,7 +311,7 @@ namespace uno
         #endif
     }
     void delay(uint32_t ms) {
-        uint32_t temp{uno::millis()};
+        const uint32_t temp{uno::millis()};
         while (uno::millis() - temp < ms)
             ;
     }
@@ -345,12 +344,12 @@ namespace uno
     }
     uint32_t pulseIn(uint8_t pin, bool state, uint32_t timeout)
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         if (pin >= 8 && pin <= 13)
         {
-            uint8_t bit{(1 << (pin - 8))};
+            uint8_t bit{_BV(pin - 8)};
             uint8_t stateMask = state ? bit : 0;
             
             uint32_t cycles{0};
@@ -377,7 +376,7 @@ namespace uno
         } 
         else if (pin >= 0 && pin <= 7) 
         {
-            uint8_t bit{(1 << pin)};
+            uint8_t bit{_BV(pin)};
             uint8_t stateMask{state ? bit : 0};
             
             uint32_t cycles{0};
@@ -400,7 +399,7 @@ namespace uno
         }
         else if (pin >= 14 && pin <= 19) 
         {
-            uint8_t bit{(1 << (pin - 14))};
+            uint8_t bit{_BV(pin - 14)};
             uint8_t stateMask{state ? bit : 0};
             
             uint32_t cycles{0};
@@ -424,12 +423,12 @@ namespace uno
     }
     uint32_t pulseInLong(uint8_t pin, bool state, uint32_t timeout) 
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         if (pin >= 8 && pin <= 13) 
         {
-            uint8_t bit{(1 << (pin - 8))};
+            uint8_t bit{_BV(pin - 8)};
             uint8_t stateMask{state ? bit : 0};
             
             const uint32_t startMicros{uno::micros()};
@@ -452,7 +451,7 @@ namespace uno
         } 
         else if (pin >= 0 && pin <= 7) 
         {
-            uint8_t bit{(1 << pin)};
+            uint8_t bit{_BV(pin)};
             uint8_t stateMask{state ? bit : 0};
             const uint32_t startMicros{uno::micros()};
 
@@ -474,7 +473,7 @@ namespace uno
         }
         else if (pin >= 14 && pin <= 19) 
         {
-            uint8_t bit{(1 << (pin - 14))};
+            uint8_t bit{_BV(pin - 14)};
             uint8_t stateMask{state ? bit : 0};
             const uint32_t startMicros{uno::micros()};
 
@@ -533,7 +532,7 @@ namespace uno
     }
     void attachInterrupt(uint8_t pin, func_ptr userFunc, uint8_t mode) 
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         if(pin == 2) 
@@ -590,7 +589,7 @@ namespace uno
     }
     void detachInterrupt(uint8_t pin) 
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
         
         if (pin == 2) {
@@ -946,22 +945,22 @@ namespace mega {
     void pinMode(uint8_t pin, uint8_t func) {
         if (pin >= 70) {return;}
 
-        volatile uint8_t* ddr  {reinterpret_cast<volatile uint8_t*>(pgm_read_byte(&mega::privat::pin_table[pin].ddr))};
-        volatile uint8_t* port {reinterpret_cast<volatile uint8_t*>(pgm_read_byte(&mega::privat::pin_table[pin].port))};
-        uint8_t mask{pgm_read_byte(&mega::privat::pin_table[pin].mask)};
+        volatile uint8_t* io_reg  {reinterpret_cast<volatile uint8_t*>(pgm_read_ptr(&mega::privat::pin_table[pin].ddr))};
+        volatile uint8_t* resitor_reg {reinterpret_cast<volatile uint8_t*>(pgm_read_ptr(&mega::privat::pin_table[pin].port))};
+        const uint8_t msk{pgm_read_byte(&mega::privat::pin_table[pin].mask)};
 
-        uint8_t oldSREG {SREG};
+        const uint8_t oldSREG {SREG};
         cli();
 
         if (func == OUTPUT) {
-            *ddr |= mask;
-            *port &= ~mask;
+            *io_reg  |= msk;
+            *resitor_reg &= ~msk;
         } else if (func == INPUT) {
-            *ddr &= ~mask;
-            *port &= ~mask;
+            *io_reg  &= ~msk;
+            *resitor_reg &= ~msk;
         } else if (func == INPUT_PULLUP) {
-            *ddr &= ~mask;
-            *port |= mask;
+            *io_reg  &= ~msk;
+            *resitor_reg |= msk;
         }
 
         SREG = oldSREG;
@@ -970,18 +969,18 @@ namespace mega {
     void digitalWrite(uint8_t pin, bool val) {
         if (pin >= 70) {return;}
 
-        volatile uint8_t* port {reinterpret_cast<volatile uint8_t*>(pgm_read_byte(&mega::privat::pin_table[pin].port))};
-        uint8_t mask           {pgm_read_byte(&mega::privat::pin_table[pin].mask)};
+        volatile uint8_t* port {reinterpret_cast<volatile uint8_t*>(pgm_read_ptr(&mega::privat::pin_table[pin].port))};
+        const uint8_t msk           {pgm_read_byte(&mega::privat::pin_table[pin].mask)};
 
-        uint8_t oldSREG {SREG};
+        const uint8_t oldSREG {SREG};
         cli();
 
         util::mega::turnOffPWM(pin);
 
         if (val) {
-            *port |= mask;
+            *port |= msk;
         } else {
-            *port &= ~mask;
+            *port &= ~msk;
         }
 
         SREG = oldSREG;
@@ -990,20 +989,17 @@ namespace mega {
     bool digitalRead(uint8_t pin) {
         if (pin >= 70) {return false;}
 
-        volatile uint8_t* pin_reg {reinterpret_cast<volatile uint8_t*>(pgm_read_byte(&mega::privat::pin_table[pin].pin_reg))};
-        uint8_t mask              {pgm_read_byte(&mega::privat::pin_table[pin].mask)};
-
-        return (*pin_reg & mask);
+        return (*reinterpret_cast<volatile uint8_t*>(pgm_read_ptr(&mega::privat::pin_table[pin].pin_reg)) & pgm_read_byte(&mega::privat::pin_table[pin].mask));
     }
     uint16_t analogRead(uint8_t pin) 
     {
         // explaination is in the analogMega file
         // but is basicly the same as the uno variant only diffrence is
         // there are more pins
-        uint8_t channel {pin - 54};
+        const uint8_t channel {pin - 54};
         if (channel > 15) {return 0;}
 
-        uint8_t oldSREG {SREG};
+        const uint8_t oldSREG {SREG};
         cli();
 
         if (channel >= 8) {
@@ -1047,21 +1043,21 @@ namespace mega {
     {
         if (pin >= 70) {return;}
 
-        bool has_pwm{pgm_read_byte(&mega::privat::pin_table[pin].has_pwm)};
+        const bool has_pwm{pgm_read_byte(&mega::privat::pin_table[pin].has_pwm)};
         
         if (!has_pwm) {
             mega::digitalWrite(pin, (val <= 128) ? false : true);
             return;
         }
 
-        volatile uint8_t* tccra {reinterpret_cast<volatile uint8_t*>(pgm_read_byte(&mega::privat::pin_table[pin].tccra))};
-        volatile uint8_t* tccrb {reinterpret_cast<volatile uint8_t*>(pgm_read_byte(&mega::privat::pin_table[pin].tccrb))};
-        volatile uint16_t* ocr  {reinterpret_cast<volatile uint16_t*>(pgm_read_word(&mega::privat::pin_table[pin].ocr))};
-        uint8_t com_bit         {pgm_read_byte(&mega::privat::pin_table[pin].com_bit)};
-        uint8_t tccra_bits      {pgm_read_byte(&mega::privat::pin_table[pin].tccra_bits)};
-        uint8_t tccrb_bits      {pgm_read_byte(&mega::privat::pin_table[pin].tccrb_bits)};
+        volatile uint8_t* tccra {reinterpret_cast<volatile uint8_t*> (pgm_read_ptr(&mega::privat::pin_table[pin].tccra))};
+        volatile uint8_t* tccrb {reinterpret_cast<volatile uint8_t*> (pgm_read_ptr(&mega::privat::pin_table[pin].tccrb))};
+        volatile uint16_t* ocr  {reinterpret_cast<volatile uint16_t*>(pgm_read_ptr(&mega::privat::pin_table[pin].ocr))};
+        const uint8_t com_bit         {pgm_read_byte(&mega::privat::pin_table[pin].com_bit)};
+        const uint8_t tccra_bits      {pgm_read_byte(&mega::privat::pin_table[pin].tccra_bits)};
+        const uint8_t tccrb_bits      {pgm_read_byte(&mega::privat::pin_table[pin].tccrb_bits)};
 
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         if (val == 0) {
@@ -1079,14 +1075,14 @@ namespace mega {
         SREG = oldSREG;
     }
     uint32_t millis(void) {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
         uint32_t ms{mega::privat::timer_millis};
         SREG = oldSREG;
         return ms;
     }
     uint32_t micros(void) {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         uint32_t ms{mega::privat::timer_millis};
@@ -1108,7 +1104,7 @@ namespace mega {
         #endif
     }
     void delay(uint32_t ms) {
-        uint32_t temp{mega::millis()};
+        const uint32_t temp{mega::millis()};
         while (mega::millis() - temp < ms)
             ;
     }
@@ -1119,11 +1115,11 @@ namespace mega {
     }
     uint32_t pulseIn(uint8_t pin, bool state, uint32_t timeout)
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
-        volatile uint8_t* pin_reg{reinterpret_cast<volatile uint8_t *>(pgm_read_byte(&mega::privat::pin_table[pin].pin_reg))};
-        uint8_t bit{pgm_read_byte(mega::privat::pin_table[pin].mask)};
+        volatile uint8_t* pin_reg{reinterpret_cast<volatile uint8_t *>(pgm_read_ptr(&mega::privat::pin_table[pin].pin_reg))};
+        const uint8_t bit{pgm_read_byte(mega::privat::pin_table[pin].mask)};
 
         uint8_t stateMask{state ? bit : 0};
         
@@ -1148,11 +1144,11 @@ namespace mega {
     }
     uint32_t pulseInLong(uint8_t pin, bool state, uint32_t timeout) 
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
-        volatile uint8_t* pin_reg{reinterpret_cast<volatile uint8_t *>(pgm_read_byte(&mega::privat::pin_table[pin].pin_reg))};
-        uint8_t bit{pgm_read_byte(mega::privat::pin_table[pin].mask)};
+        volatile uint8_t* pin_reg{reinterpret_cast<volatile uint8_t *>(pgm_read_ptr(&mega::privat::pin_table[pin].pin_reg))};
+        const uint8_t bit{pgm_read_byte(mega::privat::pin_table[pin].mask)};
         
         uint8_t stateMask{state ? bit : 0};
         const uint32_t startMicros{mega::micros()};
@@ -1210,7 +1206,7 @@ namespace mega {
 
     void attachInterrupt(uint8_t pin, func_ptr userFunc, uint8_t mode) 
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
 
         if (pin == 21) {
@@ -1291,7 +1287,7 @@ namespace mega {
     }
     void detachInterrupt(uint8_t pin) 
     {
-        uint8_t oldSREG{SREG};
+        const uint8_t oldSREG{SREG};
         cli();
         
         if (pin == 21) { EIMSK &= ~(1 << INT0); mega::privat::int_funcs[0] = nullptr; }
@@ -1359,8 +1355,8 @@ namespace mega {
     }
 
     void initTimer(void) {
+        const uint8_t oldSREG{SREG};
         #ifdef ENABLE_MEGA_HIGH_RISK_HIGH_PRECISION_TIMER_5
-            uint8_t oldSREG{SREG};
             cli();
             
             TCCR5A = 0; 
@@ -1372,7 +1368,6 @@ namespace mega {
 
             SREG = oldSREG;
         #else
-            uint8_t oldSREG{SREG};
             cli();
             TCCR0A = (1 << WGM01) | (1 << WGM00); // fast pwm NOT ctc (safe)
             TCCR0B = (1 << CS01) | (1 << CS00);   

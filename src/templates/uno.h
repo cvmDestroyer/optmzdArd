@@ -25,7 +25,7 @@
 template<uint8_t PIN, bool HAS_PWM = uno::reg_util<PIN>::has_pwm> // these are for anlogRead cuz
 struct analogWriteHelper {                                      // if constexpr only works cince C++ 17 and 
     static void apply(uint8_t val) {                            // avr-compiler are stuck on C++ 11
-        digitalWrite<PIN>(val >= 128);
+        uno::digitalWrite<PIN>(val >= 128);
     }
 };
 
@@ -34,17 +34,17 @@ struct analogWriteHelper<PIN, true> {
     // i feel like this doesnt need explaination its in normal analogWrite if you want it
     static void apply(uint8_t val) {
         if (val == 0) {
-            *reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::tccra()) &= ~uno::reg_util<PIN>::com_msk;
-            digitalWrite<PIN>(LOW);
+            *uno::reg_util<PIN>::tccra() &= ~uno::reg_util<PIN>::com_msk;
+            uno::digitalWrite<PIN>(LOW);
         }
         else if (val == 255) {
-            *reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::tccra()) &= ~uno::reg_util<PIN>::com_msk;
-            digitalWrite<PIN>(HIGH);
+            *uno::reg_util<PIN>::tccra() &= ~uno::reg_util<PIN>::com_msk;
+            uno::digitalWrite<PIN>(HIGH);
         }
         else {
-            *reinterpret_cast<volatile uint8_t*> (uno::reg_util<PIN>::tccra()) |= uno::reg_util<PIN>::com_mask | uno::reg_util<PIN>::tccra_msk;
-            *reinterpret_cast<volatile uint8_t*> (uno::reg_util<PIN>::tccrb())  = uno::reg_util<PIN>::tccrb_msk;
-            *reinterpret_cast<volatile uint16_t*>(uno::reg_util<PIN>::ocr()) = val;
+            *uno::reg_util<PIN>::tccra() |= uno::reg_util<PIN>::com_mask | uno::reg_util<PIN>::tccra_msk;
+            *uno::reg_util<PIN>::tccrb()  = uno::reg_util<PIN>::tccrb_msk;
+            *uno::reg_util<PIN>::ocr() = val;
         }
     }
 };
@@ -55,8 +55,8 @@ template<uint8_t PIN> void pinMode(uint8_t func)
     uint8_t oldSREG{SREG};
     cli();
 
-    volatile uint8_t* io_reg {reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::ddr())};
-    volatile uint8_t* resistor_reg {reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::port())};
+    volatile uint8_t* io_reg {uno::reg_util<PIN>::ddr()};
+    volatile uint8_t* resistor_reg {uno::reg_util<PIN>::port()};
     constexpr uint8_t msk {_BV(uno::reg_util<PIN>::r_bit)};
 
     if (func == OUTPUT) {
@@ -79,7 +79,7 @@ template<uint8_t PIN> void digitalWrite(bool val)
 
     uno::pwm_util<PIN>::turnOffPWM();
     
-    volatile uint8_t* reg {reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::port())};
+    volatile uint8_t* reg {uno::reg_util<PIN>::port()};
     constexpr uint8_t msk {(1 << uno::reg_util<PIN>::r_bit)};
 
     if (val) {
@@ -92,10 +92,7 @@ template<uint8_t PIN> void digitalWrite(bool val)
 }
 template<uint8_t PIN> bool digitalRead(void) 
 {
-    volatile uint8_t* reg {reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::pin())};
-    constexpr uint8_t msk {_BV(uno::reg_util<PIN>::r_bit)};
-
-    return (*reg & msk);
+    return (*uno::reg_util<PIN>::pin() & _BV(uno::reg_util<PIN>::r_bit));
 }
 template<uint8_t PIN> uint16_t analogRead(void) 
 {
@@ -124,7 +121,7 @@ template<uint8_t PIN> void analogWrite(uint8_t val) {
 }
 template<uint8_t PIN> uint32_t pulseIn(bool state, uint32_t timeout) 
 {  
-    volatile uint8_t* reg {reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::pin())};
+    volatile uint8_t* reg {uno::reg_util<PIN>::pin()};
     constexpr uint8_t msk {_BV(uno::reg_util<PIN>::r_bit)};
 
     uint32_t cycles{};
@@ -147,7 +144,7 @@ template<uint8_t PIN> uint32_t pulseIn(bool state, uint32_t timeout)
 }
 template<uint8_t PIN> uint32_t pulseInLong(bool state, uint32_t timeout) 
 {
-    volatile uint8_t* reg {reinterpret_cast<volatile uint8_t*>(uno::reg_util<PIN>::pin())};
+    volatile uint8_t* reg {uno::reg_util<PIN>::pin()};
     constexpr uint8_t msk {_BV(uno::reg_util<PIN>::r_bit)};
     
     const uint32_t startMicros{uno::micros()};
@@ -175,7 +172,7 @@ template<uint8_t PIN> uint32_t pulseInLong(bool state) {
 }
 template<uint8_t PIN> void tone(uint16_t frequency) 
 {
-    if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); digitalWrite<PIN>(LOW); return; }
+    if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); uno::digitalWrite<PIN>(LOW); return; }
     
     uno::privat::current_pin = PIN;
     uno::pinMode<PIN>(OUTPUT);
