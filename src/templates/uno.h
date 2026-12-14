@@ -52,7 +52,7 @@ struct analogWriteHelper<PIN, true> {
 // templates
 template<uint8_t PIN> void pinMode(uint8_t func) 
 {
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
 
     volatile uint8_t* io_reg {uno::reg_util<PIN>::ddr()};
@@ -74,7 +74,7 @@ template<uint8_t PIN> void pinMode(uint8_t func)
 }
 template<uint8_t PIN> void digitalWrite(bool val) 
 {
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
 
     uno::pwm_util<PIN>::turnOffPWM();
@@ -97,7 +97,7 @@ template<uint8_t PIN> bool digitalRead(void)
 template<uint8_t PIN> uint16_t analogRead(void) 
 {
     // static_assert(hardwearLvl<PIN>::ADC_CH != 255, "ERROR: analogRead can only be used on pin A0-A7");
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
     constexpr uint8_t channel  {uno::reg_util<PIN>::r_bit}; // the same thing but its more understandable and from a earlier
     constexpr uint8_t didr_bit {uno::reg_util<PIN>::r_bit}; // variant where a 'ADC_CH' exsisted + its +0bytes anyways so who cares
@@ -212,9 +212,9 @@ template<uint8_t PIN, func_ptr USER_FUNC, uint8_t INT_MODE> void attachInterrupt
 {
     static_assert(INT_MODE < 4, "CHANGE = 1, FALLING = 2, RISING = 3");
     static_assert(USER_FUNC != nullptr, "USER_FUNC must be a non-null function pointer; pass &myISR as USER_FUNC");
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
-    uint8_t pc_bit {uno::reg_util<PIN>::r_bit};
+    constexpr uint8_t pc_bit {uno::reg_util<PIN>::r_bit};
 
     if(PIN == 2)
     {
@@ -264,9 +264,9 @@ template<uint8_t PIN, func_ptr USER_FUNC, uint8_t INT_MODE> void attachInterrupt
 }
 template<uint8_t PIN> void detachInterrupt(void) 
 {
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
-    uint8_t pc_bit{uno::reg_util<PIN>::r_bit};
+    constexpr uint8_t pc_bit{uno::reg_util<PIN>::r_bit};
 
     if (PIN == 2) {
         EIMSK &= ~(1 << INT0);

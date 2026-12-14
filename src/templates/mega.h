@@ -24,7 +24,7 @@
 
 template<uint8_t PIN> void digitalWrite(bool val) 
 {
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
 
     mega::pwm_util<PIN>::turnOffPWM();
@@ -71,7 +71,7 @@ struct analogWriteHelper<PIN, true> {
 // templates
 template<uint8_t PIN> void pinMode(uint8_t func) 
 {
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
 
     volatile uint8_t* io_reg {mega::reg_util<PIN>::drr()};
@@ -98,7 +98,7 @@ template<uint8_t PIN> bool digitalRead(void)
 template<uint8_t PIN> uint16_t analogRead(void) 
 {
     // static_assert(hardwearLvl<PIN>::ADC_CH != 255, "ERROR: analogRead can only read anlog pins PWM DOES NOT COUNT(~pin) onyl A0 - A15");
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
     constexpr uint8_t channel {mega::reg_util<PIN>::r_bit};
     constexpr uint8_t didr_bit {mega::reg_util<PIN>::r_bit};
@@ -225,7 +225,7 @@ template<uint8_t PIN, func_ptr USER_FUNC, uint8_t INT_MODE> void attachInterrupt
 {
     static_assert(INT_MODE < 4, "CHANGE = 1, FALLING = 2, RISING = 3");
     static_assert(USER_FUNC != nullptr, "USER_FUNC must be a non-null function pointer; pass &myISR as USER_FUNC");
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
     if (PIN == 21) {
         EICRA &= ~((1 << ISC00) | (1 << ISC01));
@@ -304,7 +304,7 @@ template<uint8_t PIN, func_ptr USER_FUNC, uint8_t INT_MODE> void attachInterrupt
 }
 template<uint8_t PIN> void detachInterrupt(void) 
 {
-    uint8_t oldSREG{SREG};
+    const uint8_t oldSREG{SREG};
     cli();
     if (PIN == 21) { EIMSK &= ~(1 << INT0); mega::privat::int_funcs[0] = nullptr; }
     else if (PIN == 20) { EIMSK &= ~(1 << INT1); mega::privat::int_funcs[1] = nullptr; }
