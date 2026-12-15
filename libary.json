@@ -1,6 +1,6 @@
 {
   "name": "optmzdArd",
-  "version": "2.0.1",
+  "version": "3.1.2",
   "description": "a lib where Arduino Core functions are rewitten with direct register",
   "keywords": ["sensors", "communication", "cpp"],
   "authors": [

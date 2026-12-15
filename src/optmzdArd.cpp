@@ -10,10 +10,19 @@
 // THIS HAS HIGH RISK ONLY UNCOMMENT IF YOU KNOW WHAT UR DOING
 // THIS COULD KILL OTHER LIBS if you uncomment '#define ENABLE_UNO_HIGH_RISK_HIGH_PRECISION_TIMER_0'
 // timer 0 zero will run on ctc NOT fast-pwm and kill pin 5 and 6, the Servo lib and others
-// #define ENABLE_UNO_HIGH_RISK_HIGH_PRECISION_TIMER_0
+#define ENABLE_UNO_HIGH_RISK_HIGH_PRECISION_TIMER_0
 // same thing here just for the timer 5 on mega
-// #define ENABLE_MEGA_HIGH_RISK_HIGH_PRECISION_TIMER_5
-namespace gpio {
+#define ENABLE_MEGA_HIGH_RISK_HIGH_PRECISION_TIMER_5
+
+// uncomment this and edit the actual Arduino Core files so that no more timer ISR exsist otherwise
+// this will not work if you do uncomment this the initTimer func must be called and the 
+// high risk high precision timers should be uncommented as well or it isnt worth it tbh
+// so only do it if you know what you are doing if you do not just use the normal gpio:: timer funcs
+// or the original Arduino Core timer funcs
+#define using_extern_timer_isrs
+
+namespace gpio
+{
 namespace ard 
 {
     // normal versions
@@ -45,6 +54,7 @@ namespace uno
 {
     namespace privat
     {
+        volatile bool inited_timer{false};
         volatile uint8_t current_pin{0};
         volatile uint32_t toggle_count{0};
         volatile uint32_t timer0_millis{0};
@@ -281,13 +291,22 @@ namespace uno
     }
 
     uint32_t millis() {
+        #ifdef using_extern_timer_isrs
+        if (!uno::privat::inited_timer)
+            return gpio::ard::millis()
         const uint8_t oldSREG{SREG};
         cli();
         uint32_t ms{uno::privat::timer0_millis};
         SREG = oldSREG;
         return ms;
+        #else
+        return gpio::ard::millis();
+        #endif
     }
     uint32_t micros() {
+        #ifdef using_extern_timer_isrs
+        if (!uno::privat::inited_timer)
+            return gpio::ard::micros()
         const uint8_t oldSREG = SREG;
         cli();
         
@@ -308,6 +327,9 @@ namespace uno
             }
             SREG = oldSREG;
             return (((m << 8) + t) * 4);
+        #endif
+        #else
+        return gpio::ard::micros();
         #endif
     }
     void delay(uint32_t ms) {
@@ -500,6 +522,7 @@ namespace uno
         // here we do the other method whith the ISR
         // but its basicly the same thing as 'void tone(uint16_t frequency);'
         if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); uno::digitalWrite(pin, LOW); return; }
+        #ifdef using_extern_timer_isrs
         uno::privat::current_pin = pin;
         uno::pinMode(pin, OUTPUT);
 
@@ -516,8 +539,12 @@ namespace uno
         TCCR2B = presBit;
         OCR2A = static_cast<uint8_t>((16000000UL / (2UL * prescaler * frequency)) - 1);
         TIMSK2 |= (1 << OCIE2A);
+        #else
+        gpio::ard::tone(pin, frequency);
+        #endif
     }
     void tone(uint8_t pin, uint16_t frequency, uint32_t duration) {
+        #ifdef using_extern_timer_isrs
         uno::tone(pin, frequency);
 
         if (duration > 0) {
@@ -525,6 +552,9 @@ namespace uno
         } else {
             uno::privat::toggle_count = 0;
         }
+        #else
+        gpio::ard::tone(pin, frequency, duration);
+        #endif
     }
     void noTone(uint8_t pin) {
         TIMSK2 &= ~(1 << OCIE2A);
@@ -713,6 +743,7 @@ namespace uno
   
             TIMSK0 |= (1 << OCIE0A);
             SREG = oldSREG;
+            uno::privat::inited_timer = true;
         #else
             uint8_t oldSREG{SREG};
             cli();
@@ -724,7 +755,7 @@ namespace uno
         #endif
     }
 }
-
+#ifdef using_extern_timer_isrs
 ISR(TIMER2_COMPA_vect) { 
     uno::digitalWrite(uno::privat::current_pin, !uno::digitalRead(uno::privat::current_pin));
 
@@ -760,6 +791,7 @@ ISR(TIMER2_COMPA_vect) {
         uno::privat::timer0_fract = f;
         uno::privat::timer0_millis = m;
     }
+#endif
 #endif
 
 ISR(PCINT0_vect) {
@@ -843,6 +875,7 @@ ISR(INT1_vect) {
 namespace mega {
     namespace privat 
     {
+        volatile bool inited_timer{false};
         volatile uint32_t timer_overflow_count{0};
         volatile uint8_t timer_fract{0};
         volatile uint32_t timer_millis{0};
@@ -1075,13 +1108,22 @@ namespace mega {
         SREG = oldSREG;
     }
     uint32_t millis(void) {
+        #ifdef using_extern_timer_isrs
+        if (!mega::privat::inited_timer)
+            return gpio::ard::millis();
         const uint8_t oldSREG{SREG};
         cli();
         uint32_t ms{mega::privat::timer_millis};
         SREG = oldSREG;
         return ms;
+        #else
+        return gpio::ard::millis();
+        #endif
     }
     uint32_t micros(void) {
+        #ifdef using_extern_timer_isrs
+        if (!mega::privat::inited_timer)
+            return gpio::ard::micros();
         const uint8_t oldSREG{SREG};
         cli();
 
@@ -1101,6 +1143,9 @@ namespace mega {
             }
             SREG = oldSREG;
             return (((ms << 8) + t) * 4);
+        #endif
+        #else
+        return gpio::ard::micros();
         #endif
     }
     void delay(uint32_t ms) {
@@ -1173,6 +1218,7 @@ namespace mega {
     void tone(uint8_t pin, uint16_t frequency)
     {
         if (frequency < 31) { TIMSK2 &= ~(1 << OCIE2A); mega::digitalWrite(pin, LOW); return; }
+        #ifdef using_extern_timer_isrs
         mega::privat::current_pin = pin;
         mega::pinMode(pin, OUTPUT);
 
@@ -1189,8 +1235,12 @@ namespace mega {
         TCCR2B = presBit;
         OCR2A = static_cast<uint8_t>((16000000UL / (2UL * prescaler * frequency)) - 1);
         TIMSK2 |= (1 << OCIE2A);
+        #else
+        gpio::ard::tone(pin, frequency);
+        #endif
     }
     void tone(uint8_t pin, uint16_t frequency, uint32_t duration) {
+        #ifdef using_extern_timer_isrs
         mega::tone(pin, frequency);
 
         if (duration > 0) {
@@ -1198,6 +1248,9 @@ namespace mega {
         } else {
             mega::privat::toggle_count = 0;
         }
+        #else
+        gpio::ard::tone(pin, frequency, duration);
+        #endif
     }
     void noTone(uint8_t pin) {
         TIMSK2 &= ~(1 << OCIE2A);
@@ -1367,6 +1420,7 @@ namespace mega {
             TIMSK5 |= (1 << OCIE5A);
 
             SREG = oldSREG;
+            mega::privat::inited_timer = true;
         #else
             cli();
             TCCR0A = (1 << WGM01) | (1 << WGM00); // fast pwm NOT ctc (safe)
@@ -1377,7 +1431,7 @@ namespace mega {
         #endif
     }
 }
-
+#ifdef using_extern_timer_isrs
 #ifdef ENABLE_MEGA_HIGH_RISK_HIGH_PRECISION_TIMER_5
     ISR(TIMER5_COMPA_vect) {
         mega::privat::timer_millis++;
@@ -1413,6 +1467,7 @@ ISR(TIMER2_COMPA_vect) {
         }
     } 
 }
+#endif
 
 ISR(INT0_vect) { if (mega::privat::int_funcs[0]) { mega::privat::int_funcs[0](); } }
 ISR(INT1_vect) { if (mega::privat::int_funcs[1]) { mega::privat::int_funcs[1](); } }

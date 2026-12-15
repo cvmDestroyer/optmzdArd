@@ -2,7 +2,7 @@
 /*
 '                        ___                             ___   _______                 ___ 
 '  _______   _______   _|   |_   _______   _______   ___|   | |       |  _______   ___|   | fast register Library for Arduino
-' |       | |       | |_     _| |       | |___    | |       | |   |   | |    ___| |       | Version 2.0.1
+' |       | |       | |_     _| |       | |___    | |       | |   |   | |    ___| |       | Version 3.1.2
 ' |   '   | |   '   |   |   |   |  |  | | |   ____| |   '   | |       | |   |     |   '   | Copyright (c) 2026 Tim Seiffer
 ' |_______| |    ___|   |___|   |__|__|_| |_______| |_______| |___|___| |___|     |_______| All right reserved.
 '           |___|                 
@@ -35,7 +35,8 @@
 
 constexpr bool performance       {true};
 
-namespace gpio {
+namespace gpio 
+{
 namespace ard // <- done
 {
     void pinMode(uint8_t pin, uint8_t mode);
