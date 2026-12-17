@@ -1,0 +1,105 @@
+#include <Arduino.h> // clang-format off
+/*
+'  _______   _______                                           _______   _______   _______   _______ 
+' |       | |       |  _______   _______   ________  _______  |       | |   _   | |   __  | |   __  |
+' |   |   | └-┐   ┌-┘ |       | |       | |   __  | |____   | ├────   | |__   __| |  | ╱| | |    ___|
+' |       |   |   |   |  |  | | |   ' __| |     __| |   .   | ├────   | |   _   | |  |╱_| | |   |    
+' |___|___|   |___|   |__|__|_| |_______| ┌' __'──┐ |_____|_| |_______| |_______| |_______| |___|    
+'              ___                        |_______|                                        
+'    ___      |___|                      
+'  _|   |_   _____     _______   _______ 
+' |_     _| |_    |   |       | |   |   |
+'   |   |    _|   |_  |   |   | |   '   |
+'   |___|   |_______| |___|___| '────   |
+'                               |_______|
+*/
+
+/*
+  IF THIS IS YOUR FIRST EXPLAINATION FILE YOUR IN THE RIGHT PLACE THIS IS EXPLAINATION FILE NUMBER 1
+  if you wanna learn more this is the road map
+  portsTiny -> analogTiny -> timerTiny -> interruptsTiny
+  .
+  this file is a explaination file and is not needed for the optmzdArd lib delete at your will
+  sorry if there are some grammatical mistakes im not good with languages not even in my mother-langueage (german)
+  i make many easy mistakes but just so you know i've tried my best
+*/
+
+/*
+  alright to get started i want to clarify thats there arent ONE tiny like THE uno
+  many versions exist because the 'tiny' has to do with the actual chip it isnt a
+  'name' its the actual chip. i still wanted to but it all in one namespace so i will
+  probably use many #if ... so i can get the main 3 ATtinys in one namespace (ATtiny25/V,
+  ATtiny45/V, ATtiny85/V) i will always talk about the most common variants because tbh its
+  alot so lets start with the pinout and it kinda confused me at first because i asked gemini
+  about it and it only talked some shit and even the offizell Atmel datasheet was alittle weird
+  so here is everything you need to know:
+  .
+  .    port bits      pin on the board (typical)
+  .     PB5 (5)                5
+  .     PB4 (4)                4
+  .     PB3 (3)                3
+  .     PB2 (2)                2
+  .     PB1 (1)                1
+  .     PB0 (0)                0
+*/
+namespace portsTiny {
+/*
+  alright ez ik and it all fits into one port letter so you basicly cant fumble
+  so now lets code digitalWrite and the rest
+  if you cant follow at some steps make sure you start with the Uno series because there
+  is where it all started and where i go into detail about everything  
+*/
+void digitalWrite(uint8_t pin, bool val)
+{
+    if (pin >= 6) // if pin does not exist just dont do nothing
+        return;
+    const uint8_t oldSREG{SREG}; // saving the state of SREG to not accidentally sei() when it actualy should be cli()
+    cli(); // cli (CLear global Interrupt flag)
+    PORTB |= _BV(pin); // _BV is just a bit mask so basicly just (1 << pin) thats it
+    SREG = oldSREG; // save 
+}
+/*
+  the rest of the Registers also are the same as on the other Atmel xhips DDRB is for choosing the mode
+  of the pin and 'pullup' is still PORTB on INPUT mode so if you want to code it youself with help from
+  portsUno go ahead you can check if its right bellow
+*/
+void pinMode(uint8_t pin, uint8_t io_val)
+{
+    if (pin >= 6) // if pin does not exist just dont do nothing
+        return;
+    const uint8_t oldSREG{SREG}; // saving the state of SREG to not accidentally sei() when it actualy should be cli()
+    cli(); // cli (CLear global Interrupt flag)
+
+    if (io_val == INPUT)
+    {
+        DDRB &= ~_BV(pin);
+        PORTB &= ~_BV(pin);
+    }
+    else if (io_val == OUTPUT)
+    {
+        DDRB |= _BV(pin); 
+        PORTB &= ~_BV(pin);
+    }
+    else if (io_val == INPUT_PULLUP)
+    {
+        DDRB &= ~_BV(pin); 
+        PORTB |= _BV(pin);
+    }
+
+    SREG = oldSREG;
+}
+
+/*
+  same story for digitalRead if you want to code it youself undeneth is still the answer
+*/
+bool digitalRead(uint8_t pin)
+{
+    return PINB & _BV(pin);
+}
+/*
+  alright thats it for this file if you wanna know more take a look in the analogTiny file
+  and of course if you want to look at the final version of pinMode, digitalRead and digitalWrite
+  take a look in the optmzdArd files
+  .                                          happy coding :)
+*/
+}
